@@ -5,8 +5,15 @@ const { one, run } = require('./db');
 
 const APP_URL = (process.env.APP_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '');
 const FROM = process.env.MAIL_FROM || 'Jubilee <no-reply@jubilee.test>';
-const smtpOn = !!process.env.SMTP_HOST;
-const transport = smtpOn ? nodemailer.createTransport({
+// Three ways to send real email, checked in this order:
+//  1. BREVO_API_KEY  - Brevo's web API (works on Render's free plan, which blocks normal email ports)
+//  2. RESEND_API_KEY - Resend's web API (also works on Render's free plan; needs your own domain to email other people)
+//  3. SMTP_HOST      - normal email settings (works on your laptop or paid hosting)
+// With none of these set, emails are only shown in the in-app inbox.
+const brevoKey = process.env.BREVO_API_KEY, resendKey = process.env.RESEND_API_KEY;
+const via = brevoKey ? 'brevo' : resendKey ? 'resend' : process.env.SMTP_HOST ? 'smtp' : null;
+const smtpOn = !!via;
+const transport = via === 'smtp' ? nodemailer.createTransport({
   host: process.env.SMTP_HOST,
   port: Number(process.env.SMTP_PORT) || 587,
   secure: Number(process.env.SMTP_PORT) === 465,
@@ -89,12 +96,29 @@ function sendEmail(userId, kind, tpl, { essential = false } = {}) {
   const { html, text } = layout(tpl);
   const id = Number(run('INSERT INTO emails (user_id,to_email,subject,html,text,kind,status,created_at) VALUES (?,?,?,?,?,?,?,?)',
     u.id, u.email, tpl.subject, html, text, kind, smtpOn ? 'sending' : 'demo', Date.now()).lastInsertRowid);
-  if (smtpOn) {
-    transport.sendMail({ from: FROM, to: `"${u.name.replace(/"/g, '')}" <${u.email}>`, subject: tpl.subject, html, text })
+  if (via) {
+    deliver({ to: u.email, name: u.name, subject: tpl.subject, html, text })
       .then(() => run("UPDATE emails SET status = 'sent' WHERE id = ?", id))
       .catch(err => { run("UPDATE emails SET status = 'failed', error = ? WHERE id = ?", String(err.message).slice(0, 300), id); console.error('Email failed:', err.message); });
   }
   return id;
 }
 
+// Split "Jubilee <hello@example.com>" into a name and an address.
+function parseFrom(f) { const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/.exec(f); return m ? { name: m[1] || 'Jubilee', email: m[2] } : { name: 'Jubilee', email: f.trim() }; }
+async function apiPost(url, headers, body) {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+  if (!res.ok) { let msg = ''; try { const j = await res.json(); msg = j.message || j.error || JSON.stringify(j); } catch (e) { msg = await res.text().catch(() => ''); } throw new Error(`${res.status} ${msg}`.trim()); }
+}
+function deliver({ to, name, subject, html, text }) {
+  const from = parseFrom(FROM);
+  if (via === 'brevo') return apiPost(process.env.BREVO_API_URL || 'https://api.brevo.com/v3/smtp/email', { 'api-key': brevoKey },
+    { sender: from, to: [{ email: to, name }], subject, htmlContent: html, textContent: text });
+  if (via === 'resend') return apiPost(process.env.RESEND_API_URL || 'https://api.resend.com/emails', { Authorization: `Bearer ${resendKey}` },
+    { from: `${from.name} <${from.email}>`, to: [to], subject, html, text });
+  return transport.sendMail({ from: FROM, to: `"${name.replace(/"/g, '')}" <${to}>`, subject, html, text });
+}
+
+console.log(via ? `Emails will be sent using ${via === 'smtp' ? 'SMTP' : via === 'brevo' ? 'Brevo' : 'Resend'}.` : 'No email service set up: emails are shown in the in-app inbox only.');
 module.exports = { T, sendEmail, smtpOn, APP_URL, link };
+

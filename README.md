@@ -79,7 +79,7 @@ Use any future expiry date (e.g. `12/29`) and any 3-digit code. The checkout als
 Jubilee emails people at every step: welcome, booking request and receipt, new booking (photographer), confirmed, declined + refund, cancelled, balance paid, new message (at most one email per conversation every 10 minutes), shoot completed with a review request, new review, profile approved, and password reset.
 
 - **Without any setup**, emails are saved and shown in each person's **Email inbox** (account menu → Email inbox). Admins can see everyone's emails under Admin → Emails. That's ideal for the demo.
-- **To send real emails**, copy `.env.example` to `.env`, fill in your SMTP details (Gmail with an app password works, as does Brevo, Mailtrap, Resend or SendGrid), and restart with `npm start`. Admin → Emails shows whether each one was sent or failed.
+- **To send real emails**, set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo). On Render, add them under Environment; on your laptop, put them in `.env` (see `.env.example`). Resend (`RESEND_API_KEY`) and normal SMTP also work, but **Render's free plan blocks SMTP**, so use Brevo or Resend there. Admin → Emails shows whether each one was sent or failed.
 - People can turn notification emails off in **Settings**. Receipts and password resets are always sent.
 - **Forgot password:** the login page has a "Forgot password?" link that emails a one-hour reset link. Without an email server, the reset link is shown on screen so you can still demo it.
 

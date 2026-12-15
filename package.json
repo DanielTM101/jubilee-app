@@ -1,0 +1,19 @@
+{
+  "name": "jubilee",
+  "version": "1.0.0",
+  "description": "Jubilee: booking a photographer should be as easy as booking a taxi.",
+  "main": "server/index.js",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --no-warnings --env-file-if-exists=.env server/index.js",
+    "dev": "node --no-warnings --env-file-if-exists=.env --watch server/index.js",
+    "reset": "node --no-warnings server/reset.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "nodemailer": "^6.10.1"
+  }
+}

@@ -2,7 +2,7 @@
 
 **Booking a photographer should be as easy as booking a taxi.**
 
-Jubilee is a full-stack web app where couples and families find, compare and book photographers in Birmingham for weddings, engagements, proposals, thanksgivings, child dedications, naming ceremonies, graduations, birthdays, anniversaries, family portraits, church events and memorial services. Photographers choose the set-price packages they offer, manage their availability and get bookings live on their dashboard.
+Jubilee is a full-stack web app where individuals, couples and families find, compare and book photographers in Birmingham for weddings, engagements, proposals, thanksgivings, child dedications, naming ceremonies, graduations, birthdays, anniversaries, family portraits, church events and memorial services. Photographers choose the set-price packages they offer, manage their availability and get bookings live on their dashboard.
 
 Built for the Faith Builders hackathon.
 
@@ -28,7 +28,7 @@ All demo accounts use the password **`jubilee123`**. The login page also has one
 
 | Who | Email | What they see |
 |---|---|---|
-| Couple | `chiamaka@jubilee.test` | Search, profiles, booking, My bookings, chat, reviews, favourites |
+| Client (couple) | `chiamaka@jubilee.test` | Search, profiles, booking, My bookings, chat, reviews, favourites |
 | Photographer | `amara@jubilee.test` | Studio: bookings, packages, calendar, portfolio, profile |
 | Admin | `admin@jubilee.test` | Platform stats, approve photographers, all bookings and users |
 

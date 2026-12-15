@@ -369,7 +369,7 @@ route('/', async () => {
         <div class="card"><b>2</b><h3>Compare packages</h3><p class="mute">Every photographer offers set-price packages, side by side, with portfolios and real reviews.</p></div>
         <div class="card"><b>3</b><h3>Book and relax</h3><p class="mute">Pay a 20% deposit, chat with your photographer and track everything in one place.</p></div>
       </div></div></section>
-    ${top.length ? `<section class="band" style="padding-top:0"><div class="wrap"><div class="page-h"><div><h2>Top-rated in Birmingham</h2><p class="mute">Loved by couples and families.</p></div><a class="btn" href="#/search">See all photographers</a></div>
+    ${top.length ? `<section class="band" style="padding-top:0"><div class="wrap"><div class="page-h"><div><h2>Top-rated in Birmingham</h2><p class="mute">Loved by individuals, couples and families.</p></div><a class="btn" href="#/search">See all photographers</a></div>
       <div class="grid">${top.map(p => proCard(p)).join('')}</div></div></section>` : ''}
     <section class="band" style="padding-top:0"><div class="wrap card pad" style="padding:28px"><div class="vibe-cta"><div><p class="eyebrow">New · Vibe Match</p><h2>Know the look, not the lingo?</h2>
       <p class="mute" style="font-size:17px;margin:8px 0 18px">Tap the photos that feel like you or upload your Pinterest saves. We\u2019ll match you with photographers who shoot that way.</p><a class="btn dark big" href="#/vibe">Find my vibe</a></div>
@@ -484,7 +484,7 @@ route('/p/:id', async ({ id }, q) => {
   const ROWS = [['Coverage', x => x.hours + ' hrs'], ['Edited photos', x => x.photos + '+'], ['Online gallery', () => true], ['Engagement shoot', x => !!x.engagement_shoot], ['Second shooter', x => !!x.second_shooter], ['Printed album', x => !!x.album], ['Delivered in', x => x.delivery_days + ' days']];
   const isMe = st.user && st.user.id === p.id;
   const view = () => { const k = pk(); return `<div class="wrap page">
-    ${!p.approved ? '<div class="banner">This profile is waiting for approval by the Jubilee team, so couples can’t see it yet.</div>' : ''}
+    ${!p.approved ? '<div class="banner">This profile is waiting for approval by the Jubilee team, so clients can’t see it yet.</div>' : ''}
     <div class="gal">${[0, 1, 2, 3, 4].map(i => `<div data-act="zoom" data-i="${i}" role="button" tabindex="0" aria-label="Open photo ${i + 1}">${shot(p, i, i ? 320 : 640, i ? 240 : 480)}</div>`).join('')}</div>
     <div class="prof"><div>
       <div class="who">${av(p.name, p.hue, 64)}<div class="grow"><h1>${esc(p.name)}</h1><p class="mute">${I.pin} ${esc(p.area)}, ${esc(p.city)}</p></div>
@@ -520,7 +520,7 @@ route('/p/:id', async ({ id }, q) => {
       book: () => {
         const next = `#/book/${p.id}?pkg=${s.pkg}&date=${s.date}&occasion=${encodeURIComponent(q.get('occasion') || '')}`;
         if (!st.user) return go('#/login?next=' + encodeURIComponent(next));
-        if (st.user.role !== 'couple') return toast('Log in with a couple account to make a booking.');
+        if (st.user.role !== 'couple') return toast('Log in with a booking account to make a booking.');
         go(next);
       }
     },
@@ -597,7 +597,7 @@ async function bookingDetail(id, asPro) {
   const canReview = !asPro && !b.reviewed && (b.status === 'completed' || (b.status === 'confirmed' && b.date <= t));
   const head = { pending: asPro ? 'New booking request' : 'Request sent', confirmed: asPro ? 'Booking confirmed' : 'You’re booked!', declined: 'Declined', cancelled: 'Cancelled', completed: 'Shoot complete' }[b.status];
   const sub = { pending: asPro ? `${esc(b.names)} paid a ${gbp(b.deposit)} deposit. Accept to lock in the date.` : `${fn} usually replies quickly. We’ll notify you the moment they do.`,
-    confirmed: asPro ? 'It’s in your calendar. Message the couple to plan the day.' : `${fn} confirmed. See you on the day!`, declined: asPro ? 'You declined this booking. The deposit was refunded.' : `${fn} couldn’t make this date. Your deposit has been refunded.`,
+    confirmed: asPro ? 'It’s in your calendar. Message your client to plan the day.' : `${fn} confirmed. See you on the day!`, declined: asPro ? 'You declined this booking. The deposit was refunded.' : `${fn} couldn’t make this date. Your deposit has been refunded.`,
     cancelled: 'This booking was cancelled and the deposit refunded.', completed: asPro ? 'Nice work! Deliver the gallery within the promised time.' : 'We hope you love your photos.' }[b.status];
   const step = (cls, icon, title, small) => `<li class="${cls}"><i>${icon}</i><div><b>${title}</b><small>${small}</small></div></li>`;
   let rating = 0;
@@ -615,7 +615,7 @@ async function bookingDetail(id, asPro) {
         ${step(b.status === 'completed' ? 'd' : '', b.status === 'completed' ? '✓' : '·', longDate(b.date), esc(b.venue) || 'Venue to confirm')}
        </ol></div>
       <div class="card pad"><h2 style="font-size:20px;margin-bottom:12px">Details</h2><div class="sum">
-        <div><span>${asPro ? 'Couple' : 'Photographer'}</span><span>${esc(other)}</span></div>${asPro ? `<div><span>Email</span><span>${esc(b.couple_email)}</span></div>` : ''}
+        <div><span>${asPro ? 'Client' : 'Photographer'}</span><span>${esc(other)}</span></div>${asPro ? `<div><span>Email</span><span>${esc(b.couple_email)}</span></div>` : ''}
         <div><span>Occasion</span><span>${esc(b.occasion)}</span></div><div><span>Package</span><span>${esc(b.package_name)} · ${b.hours} hrs</span></div>
         ${d.package ? `<div><span>Includes</span><span>${d.package.photos}+ photos${d.package.engagement_shoot ? ', engagement shoot' : ''}${d.package.second_shooter ? ', second shooter' : ''}${d.package.album ? ', album' : ''}</span></div>` : ''}
         ${b.note ? `<div><span>Notes</span><span>${esc(b.note)}</span></div>` : ''}
@@ -635,7 +635,7 @@ async function bookingDetail(id, asPro) {
         <p class="mute tiny" style="margin-top:8px">${asPro ? `You receive ${gbp(b.paid * .9)} of the ${gbp(b.paid)} paid so far, after Jubilee\u2019s 10% fee.` : 'Payments are in test mode. Receipts are emailed to you.'}</p></div>` : ''}
       ${canReview ? `<form class="card pad stack" data-act="review"><h2 style="font-size:20px">How did ${fn} do?</h2>
         <div class="stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-act="star" data-n="${n}" role="radio" aria-checked="false" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
-        <label class="f">Your review<textarea name="body" required minlength="5" maxlength="1000" placeholder="Tell other couples what it was like"></textarea></label><p class="err" id="revErr"></p><button class="btn dark">Post review</button></form>` : ''}
+        <label class="f">Your review<textarea name="body" required minlength="5" maxlength="1000" placeholder="Tell others what it was like"></textarea></label><p class="err" id="revErr"></p><button class="btn dark">Post review</button></form>` : ''}
       ${b.reviewed && !asPro ? '<p class="mute">Thanks for leaving a review!</p>' : ''}
      </div>
      <section class="card chat" aria-label="Messages"><div class="chat-h">${asPro ? 'Message ' + esc(first(b.names)) : 'Message ' + fn}</div>
@@ -644,7 +644,7 @@ async function bookingDetail(id, asPro) {
      </section></div></div>`,
     after() { const m = $('#msgs'); if (m) m.scrollTop = m.scrollHeight; },
     actions: {
-      async set(el) { el.disabled = true; try { await api('/bookings/' + b.id, { method: 'PATCH', body: { action: el.dataset.a } }); toast({ confirm: 'Booking accepted. The couple has been notified.', decline: 'Booking declined. The deposit has been refunded.', complete: 'Marked as completed.' }[el.dataset.a]); refresh(); } catch (e) { toast(e.message); el.disabled = false; } },
+      async set(el) { el.disabled = true; try { await api('/bookings/' + b.id, { method: 'PATCH', body: { action: el.dataset.a } }); toast({ confirm: 'Booking accepted. Your client has been notified.', decline: 'Booking declined. The deposit has been refunded.', complete: 'Marked as completed.' }[el.dataset.a]); refresh(); } catch (e) { toast(e.message); el.disabled = false; } },
       payBalance() { cardModal({ title: 'Pay your balance', amount: due, sub: `${esc(b.photographer_name)} · ${esc(b.package_name)} · ${midDate(b.date)}`,
         async pay(card) { await api(`/bookings/${b.id}/pay`, { body: { card } }); closeModal(); chime(); toast('Paid in full! Receipt sent to your email.'); refresh(); } }); },
       receipt(el) { const x = pays.find(y => y.id === Number(el.dataset.id)); if (x) receipt(b, x); },
@@ -682,7 +682,7 @@ route('/studio', async (_p, q) => {
     title: 'Studio',
     view: () => wrap(`<div class="stats"><div><b>${s.stats.pending}</b><span>Awaiting your reply</span></div><div><b>${s.stats.confirmed}</b><span>Confirmed</span></div><div><b>${gbp(s.stats.earned)}</b><span>Paid to you so far (after 10% fee)</span></div><div><b>${s.stats.next ? shortDate(s.stats.next) : '–'}</b><span>Next shoot</span></div></div>
       <div class="chips" style="margin-bottom:14px">${[['all', 'All'], ['pending', 'New'], ['confirmed', 'Confirmed'], ['completed', 'Completed'], ['declined', 'Declined'], ['cancelled', 'Cancelled']].map(([k, l]) => `<a class="chip" style="text-decoration:none" href="#/studio${k === 'all' ? '' : '?f=' + k}" aria-pressed="${f === k}">${l}</a>`).join('')}</div>
-      <div class="bl">${list.length ? list.map(b => bookingRow(b, '/studio/bookings', b.id === flash)).join('') : '<div class="empty">No bookings here yet. Make sure your packages and calendar are set up so couples can find you.</div>'}</div>`),
+      <div class="bl">${list.length ? list.map(b => bookingRow(b, '/studio/bookings', b.id === flash)).join('') : '<div class="empty">No bookings here yet. Make sure your packages and calendar are set up so clients can find you.</div>'}</div>`),
     actions: {},
     live: (t, d) => { if (t === 'booking') { if (d.kind === 'new') { const n = new URLSearchParams(q); n.set('flash', d.id); n.delete('f'); history.replaceState(null, '', '#/studio?' + n); } refresh(); } if (t === 'message') refresh(); }
   };
@@ -701,11 +701,11 @@ route('/studio/packages', async () => {
   const body = fd => ({ name: fd.get('name'), price: fd.get('price'), hours: fd.get('hours'), photos: fd.get('photos'), delivery_days: fd.get('delivery_days'), engagement_shoot: fd.has('engagement_shoot'), second_shooter: fd.has('second_shooter'), album: fd.has('album'), active: fd.has('active') });
   return {
     title: 'Packages',
-    view: () => wrap(`<div class="page-h"><div><h1 style="font-size:30px">Your packages</h1><p class="mute">Set-price packages couples can compare and book. Switch one off to hide it.</p></div><button class="btn acc" data-act="addPkg">+ Add a package</button></div>
+    view: () => wrap(`<div class="page-h"><div><h1 style="font-size:30px">Your packages</h1><p class="mute">Set-price packages clients can compare and book. Switch one off to hide it.</p></div><button class="btn acc" data-act="addPkg">+ Add a package</button></div>
       <div class="pkgs">${packages.map(card).join('')}</div>`),
     actions: {
-      async savePkg(f, fd) { try { const { package: k } = await api('/studio/packages/' + f.dataset.id, { method: 'PUT', body: body(fd) }); Object.assign(packages.find(x => x.id === k.id), k); toast('Saved. Couples see this straight away.'); paint(); } catch (e) { toast(e.message); } },
-      async toggle(el) { const f = el.closest('form'); try { const { package: k } = await api('/studio/packages/' + f.dataset.id, { method: 'PUT', body: body(new FormData(f)) }); Object.assign(packages.find(x => x.id === k.id), k); toast(k.active ? k.name + ' is now offered.' : k.name + ' is hidden from couples.'); paint(); } catch (e) { el.checked = !el.checked; toast(e.message); } },
+      async savePkg(f, fd) { try { const { package: k } = await api('/studio/packages/' + f.dataset.id, { method: 'PUT', body: body(fd) }); Object.assign(packages.find(x => x.id === k.id), k); toast('Saved. Clients see this straight away.'); paint(); } catch (e) { toast(e.message); } },
+      async toggle(el) { const f = el.closest('form'); try { const { package: k } = await api('/studio/packages/' + f.dataset.id, { method: 'PUT', body: body(new FormData(f)) }); Object.assign(packages.find(x => x.id === k.id), k); toast(k.active ? k.name + ' is now offered.' : k.name + ' is hidden from clients.'); paint(); } catch (e) { el.checked = !el.checked; toast(e.message); } },
       async addPkg() { try { const { package: k } = await api('/studio/packages', { body: { name: 'New package', price: 500, hours: 4, photos: 200, delivery_days: 28 } }); packages.push(k); paint(); toast('Package added. Edit it and press Save.'); } catch (e) { toast(e.message); } },
       delPkg(el) { modal(`<h2 style="font-size:22px">Delete this package?</h2><p class="mute" style="margin:8px 0 16px">Existing bookings keep their details.</p><button class="btn dark wide" data-mact="yes">Delete package</button><button class="btn wide" style="margin-top:8px" data-close="1">Keep it</button>`, { async yes() { closeModal(); try { await api('/studio/packages/' + el.dataset.id, { method: 'DELETE' }); packages.splice(packages.findIndex(x => x.id === Number(el.dataset.id)), 1); paint(); } catch (e) { toast(e.message); } } }); }
     }
@@ -723,7 +723,7 @@ route('/studio/calendar', async () => {
       const k = iso(new Date(m.getFullYear(), m.getMonth(), d)), here = cal.bookings.filter(b => b.date === k), past = k <= t, bl = blocked.has(k), ex = ext.get(k);
       cells += `<button class="${past ? 'past' : ''} ${bl ? 'blk' : ''} ${ex && !here.length ? 'ext' : ''}" ${past ? 'disabled' : ''} data-act="${here.length ? 'openB' : ex ? 'extInfo' : 'block'}" data-date="${k}" data-id="${here[0] ? here[0].id : ''}" aria-label="${d} ${MON[m.getMonth()]}${here.length ? ', booking with ' + esc(here[0].names) : ex ? ', busy in your calendar' : bl ? ', blocked' : ', free'}">${d}${here.map(b => `<em class="e-${b.status}">${esc(b.names)}</em>`).join('')}${ex && !here.length ? `<em class="e-ext">${esc(ex)}</em>` : ''}</button>`;
     }
-    return wrap(`<div class="page-h"><div><h1 style="font-size:30px">Availability</h1><p class="mute">Tap a free day to block it. Couples can only book open days.</p></div>
+    return wrap(`<div class="page-h"><div><h1 style="font-size:30px">Availability</h1><p class="mute">Tap a free day to block it. Clients can only book open days.</p></div>
       <div class="row"><button class="btn" data-act="mv" data-d="-1" aria-label="Previous month">‹</button><b style="min-width:150px;text-align:center;font-size:18px">${m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b><button class="btn" data-act="mv" data-d="1" aria-label="Next month">›</button></div></div>
       <div class="card pad"><div class="mcal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('')}${cells}</div>
       <div class="leg"><span><i style="background:var(--ok)"></i>Confirmed</span><span><i style="background:var(--acc)"></i>Awaiting reply</span><span><i style="background:repeating-linear-gradient(135deg,var(--line) 0 3px,var(--card) 3px 6px);border:1px solid var(--line)"></i>Blocked</span><span><i style="background:#3f8fa3"></i>Busy in your own calendar</span></div></div>
@@ -790,7 +790,7 @@ route('/studio/profile', async () => {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label class="f">Years of experience<input type="number" name="years" min="0" max="60" value="${p.years}"></label>
       <label class="f">Usual reply time<select name="reply_time">${['30 min', '1 hr', '2 hrs', '4 hrs', '1 day'].map(r => `<option ${r === p.reply_time ? 'selected' : ''}>${r}</option>`).join('')}</select></label></div>
       <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:700;font-size:14px;margin-bottom:6px">Occasions you photograph</legend><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 16px">${OCC.map(o => `<label class="ck"><input type="checkbox" name="occasions" value="${esc(o)}" ${p.occasions.includes(o) ? 'checked' : ''}>${esc(o)}</label>`).join('')}</div></fieldset>
-      <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:700;font-size:14px;margin-bottom:2px">Your photography style (up to 4)</legend><p class="mute tiny" style="margin-bottom:8px">Vibe Match uses these to match you with couples. Pick your signature style first.</p>
+      <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:700;font-size:14px;margin-bottom:2px">Your photography style (up to 4)</legend><p class="mute tiny" style="margin-bottom:8px">Vibe Match uses these to match you with clients. Pick your signature style first.</p>
         <div class="styles" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px">${STYLES.map(x => `<label class="sc" style="cursor:pointer" aria-pressed="${p.styles.includes(x.key)}"><div class="art" style="height:80px">${styleArt(x.key, 240, 120)}</div><div class="tx row" style="gap:8px"><input type="checkbox" name="styles" value="${x.key}" ${p.styles.includes(x.key) ? 'checked' : ''} data-change="styleBox" style="width:18px;height:18px;accent-color:var(--ok)"><b style="font-size:14px">${esc(x.name)}</b></div></label>`).join('')}</div>
         <label class="f" style="margin-top:12px;max-width:320px">Signature style<select name="signature">${p.styles.map(k => `<option value="${k}">${esc(styleName(k))}</option>`).join('')}${STYLES.filter(x => !p.styles.includes(x.key)).map(x => `<option value="${x.key}">${esc(x.name)}</option>`).join('')}</select></label></fieldset>
       <p class="err" id="perr"></p><div class="row"><button class="btn dark">Save profile</button><a class="btn" href="#/p/${p.id}">Preview</a></div></form>`),
@@ -814,11 +814,11 @@ route('/admin', async (_p, q) => {
     view: () => `<div class="studio-h"><div class="wrap"><div class="grow"><h1>Jubilee admin</h1><p style="color:var(--on-dark-mute)">Everything happening on the platform</p></div>
       <nav class="subnav" aria-label="Admin">${T.map(([k, l]) => `<a href="#/admin${k === 'overview' ? '' : '?tab=' + k}" ${tab === k ? 'aria-current="page"' : ''}>${l}${k === 'photographers' && waiting.length ? ` <span class="dot">${waiting.length}</span>` : ''}</a>`).join('')}</nav></div></div>
       <div class="wrap page">
-      ${tab === 'overview' ? `<div class="stats"><div><b>${gbp(s.gmv)}</b><span>Total booked value</span></div><div><b>${gbp(s.commission)}</b><span>Jubilee revenue at 10%</span></div><div><b>${gbp(s.collected)}</b><span>Payments collected (net of refunds)</span></div><div><b>${s.bookings} · ${s.couples} · ${s.photographers}</b><span>Bookings · couples · photographers</span></div></div>
+      ${tab === 'overview' ? `<div class="stats"><div><b>${gbp(s.gmv)}</b><span>Total booked value</span></div><div><b>${gbp(s.commission)}</b><span>Jubilee revenue at 10%</span></div><div><b>${gbp(s.collected)}</b><span>Payments collected (net of refunds)</span></div><div><b>${s.bookings} · ${s.couples} · ${s.photographers}</b><span>Bookings · clients · photographers</span></div></div>
         <h2 class="sec" style="margin-top:0">Waiting for approval</h2>${waiting.length ? table(['Photographer', 'Area', 'Rating', 'From', 'Status', ''], waiting.map(proRow).join('')) : '<p class="mute">Nobody waiting.</p>'}
-        <h2 class="sec">Latest bookings</h2>${table(['#', 'Couple', 'Photographer', 'Package', 'Date', 'Price', 'Status', ''], d.bookings.slice(0, 8).map(bRow).join(''))}` : ''}
+        <h2 class="sec">Latest bookings</h2>${table(['#', 'Client', 'Photographer', 'Package', 'Date', 'Price', 'Status', ''], d.bookings.slice(0, 8).map(bRow).join(''))}` : ''}
       ${tab === 'photographers' ? table(['Photographer', 'Area', 'Rating', 'From', 'Status', ''], d.photographers.map(proRow).join('')) : ''}
-      ${tab === 'bookings' ? table(['#', 'Couple', 'Photographer', 'Package', 'Date', 'Price', 'Status', ''], d.bookings.map(bRow).join('')) : ''}
+      ${tab === 'bookings' ? table(['#', 'Client', 'Photographer', 'Package', 'Date', 'Price', 'Status', ''], d.bookings.map(bRow).join('')) : ''}
       ${tab === 'payments' ? table(['Reference', 'Type', 'Booking', 'Card', 'Amount', 'Status', 'When'], d.payments.map(x => `<tr><td><b>${esc(x.reference)}</b></td><td>${KIND[x.kind]}</td><td><a class="link" href="#/bookings/${x.booking_id}">${esc(x.names)} → ${esc(x.photographer_name)}</a></td><td>${esc(x.card_brand)} •••• ${esc(x.card_last4)}</td><td style="font-weight:800">${x.kind === 'refund' ? '−' : ''}${gbp(x.amount)}</td><td>${x.kind === 'refund' ? '<span class="tag t-cancelled">Refund</span>' : x.status === 'refunded' ? '<span class="tag t-cancelled">Refunded</span>' : '<span class="tag t-confirmed">Paid</span>'}</td><td>${ago(x.created_at)}</td></tr>`).join('')) : ''}
       ${tab === 'emails' ? `<p class="banner">${d.smtp ? 'Emails are being sent for real through your SMTP settings.' : 'No email server is set up, so emails are saved here only (demo mode). Add SMTP settings to .env to send them for real.'}</p>` + table(['To', 'Subject', 'Status', 'When', ''], d.emails.map(x => `<tr><td>${esc(x.to_email)}</td><td><b>${esc(x.subject)}</b></td><td><span class="tag ${x.status === 'sent' ? 't-confirmed' : x.status === 'failed' ? 't-declined' : 't-pending'}">${esc(x.status)}</span>${x.error ? `<div class="tiny" style="color:var(--bad)">${esc(x.error)}</div>` : ''}</td><td>${ago(x.created_at)}</td><td><button class="link" data-act="viewEmail" data-id="${x.id}">View</button></td></tr>`).join('')) : ''}
       ${tab === 'users' ? table(['Name', 'Email', 'Role', 'Joined'], d.users.map(u => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${esc(u.role)}</td><td>${new Date(u.created_at).toLocaleDateString('en-GB')}</td></tr>`).join('')) : ''}
@@ -888,8 +888,8 @@ route('/signup', async (_p, q) => {
     title: 'Sign up',
     view: () => `<div class="auth">${authArt}<div class="auth-form"><form data-act="signup" class="card pad" style="padding:28px">
       <h1>Create your account</h1>
-      <div class="roles" role="radiogroup" aria-label="Account type"><label><input type="radio" name="role" value="couple" ${role === 'couple' ? 'checked' : ''} data-change="role">I’m booking<span>Couples and families</span></label><label><input type="radio" name="role" value="photographer" ${role === 'photographer' ? 'checked' : ''} data-change="role">I’m a photographer<span>Get bookings</span></label></div>
-      <label class="f">${role === 'photographer' ? 'Your name or business name' : 'Your names'}<input name="name" required maxlength="60" placeholder="${role === 'photographer' ? 'e.g. Amara Okafor Photography' : 'e.g. Chiamaka & Kwame'}" autocomplete="name"></label>
+      <div class="roles" role="radiogroup" aria-label="Account type"><label><input type="radio" name="role" value="couple" ${role === 'couple' ? 'checked' : ''} data-change="role">I’m booking<span>Individuals, couples and families</span></label><label><input type="radio" name="role" value="photographer" ${role === 'photographer' ? 'checked' : ''} data-change="role">I’m a photographer<span>Get bookings</span></label></div>
+      <label class="f">${role === 'photographer' ? 'Your name or business name' : 'Your name'}<input name="name" required maxlength="60" placeholder="${role === 'photographer' ? 'e.g. Amara Okafor Photography' : 'e.g. Chiamaka Okafor, or Chiamaka & Kwame'}" autocomplete="name"></label>
       ${role === 'photographer' ? `<label class="f">Area you’re based in<input name="area" list="areas2" required placeholder="e.g. Digbeth"><datalist id="areas2">${AREAS.map(a => `<option>${a}</option>`).join('')}</datalist></label>` : ''}
       <label class="f">Email<input type="email" name="email" autocomplete="email" required></label>
       <label class="f">Password<input type="password" name="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters"></label>

@@ -31,7 +31,7 @@ function resetFeedToken(userId) {
 
 function eventFor(b, forPro, appUrl) {
   const title = forPro ? `${b.occasion}: ${b.names} (${b.package_name})` : `${b.occasion} photos with ${b.photographer_name}`;
-  const desc = [`${b.package_name} package, ${b.hours} hours`, forPro ? `Couple: ${b.names} (${b.couple_email || ''})` : `Photographer: ${b.photographer_name}`,
+  const desc = [`${b.package_name} package, ${b.hours} hours`, forPro ? `Client: ${b.names} (${b.couple_email || ''})` : `Photographer: ${b.photographer_name}`,
     b.note ? `Notes: ${b.note}` : '', b.status === 'pending' ? 'Awaiting confirmation' : '', `${appUrl}/#/${forPro ? 'studio/' : ''}bookings/${b.id}`].filter(Boolean).join('\n');
   return ['BEGIN:VEVENT', `UID:jubilee-booking-${b.id}@jubilee`, `DTSTAMP:${stamp(b.updated_at || Date.now())}`,
     `DTSTART;VALUE=DATE:${icsDate(b.date)}`, `DTEND;VALUE=DATE:${icsDate(nextDay(b.date))}`,

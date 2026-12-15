@@ -331,7 +331,7 @@ api.post('/bookings/:id/review', requireRole('couple'), (req, res) => {
   if (one('SELECT 1 FROM reviews WHERE booking_id = ?', b.id)) return bad(res, 'You’ve already reviewed this booking.');
   const rating = int(req.body.rating, 1, 5), body = str(req.body.body, 1000);
   if (!rating) return bad(res, 'Pick a star rating.');
-  if (body.length < 5) return bad(res, 'Tell other couples a little about it.');
+  if (body.length < 5) return bad(res, 'Tell others a little about it.');
   run('INSERT INTO reviews (booking_id,photographer_id,author_name,occasion,rating,body,created_at) VALUES (?,?,?,?,?,?,?)', b.id, b.photographer_id, b.names, b.occasion, rating, body, Date.now());
   notify(b.photographer_id, `${b.names} left you a ${rating}-star review`, '#/studio/profile');
   sendEmail(b.photographer_id, 'review', T.review(b, rating));
@@ -415,7 +415,7 @@ studio.put('/packages/:id', (req, res) => {
   const p = one('SELECT * FROM packages WHERE id = ? AND photographer_id = ?', Number(req.params.id), req.user.id);
   if (!p) return bad(res, 'Package not found.', 404);
   const f = pkgFields({ ...p, ...req.body }); if (!f) return bad(res, 'Give the package a name, price, hours and number of photos.');
-  if (!f.active && one('SELECT COUNT(*) n FROM packages WHERE photographer_id = ? AND active = 1 AND id != ?', req.user.id, p.id).n === 0) return bad(res, 'Keep at least one package on so couples can book you.');
+  if (!f.active && one('SELECT COUNT(*) n FROM packages WHERE photographer_id = ? AND active = 1 AND id != ?', req.user.id, p.id).n === 0) return bad(res, 'Keep at least one package on so clients can book you.');
   run(`UPDATE packages SET name=?,price=?,hours=?,photos=?,delivery_days=?,engagement_shoot=?,second_shooter=?,album=?,active=? WHERE id=?`,
     f.name, f.price, f.hours, f.photos, f.delivery_days, f.engagement_shoot, f.second_shooter, f.album, f.active, p.id);
   res.json({ package: one('SELECT * FROM packages WHERE id = ?', p.id) });
@@ -531,7 +531,7 @@ admin.patch('/photographers/:id', (req, res) => {
   const id = Number(req.params.id), approved = req.body.approved ? 1 : 0;
   run('UPDATE photographers SET approved = ? WHERE user_id = ?', approved, id);
   if (approved) sendEmail(id, 'approved', T.approved());
-  notify(id, approved ? 'Your Jubilee profile is approved and live. Couples can now book you!' : 'Your profile has been hidden by the Jubilee team.', '#/studio');
+  notify(id, approved ? 'Your Jubilee profile is approved and live. Clients can now book you!' : 'Your profile has been hidden by the Jubilee team.', '#/studio');
   res.json({ ok: true });
 });
 

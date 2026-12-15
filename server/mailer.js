@@ -70,14 +70,14 @@ const T = {
   cancelledForPro: b => ({ subject: `Booking cancelled: ${b.names}, ${nice(b.date)}`, heading: 'A booking was cancelled',
     intro: `${esc(b.names)} cancelled their ${b.package_name} booking. ${nice(b.date)} is open in your calendar again.`, button: { label: 'Open studio', url: link('#/studio') } }),
   completed: b => ({ subject: `How was your ${b.occasion.toLowerCase()} with ${b.photographer_name}?`, heading: 'We hope you love your photos',
-    intro: `${esc(b.photographer_name)} marked your shoot as complete. A quick review helps other couples choose.`, button: { label: 'Leave a review', url: link('#/bookings/' + b.id) } }),
+    intro: `${esc(b.photographer_name)} marked your shoot as complete. A quick review helps others choose.`, button: { label: 'Leave a review', url: link('#/bookings/' + b.id) } }),
   balancePaid: (b, pay) => ({ subject: `Receipt: balance paid for ${nice(b.date)}`, heading: 'Paid in full', intro: `Thank you! Your booking with ${esc(b.photographer_name)} is fully paid.`,
     rows: [['Amount', gbp(pay.amount)], ['Card', `${pay.card_brand} •••• ${pay.card_last4}`], ['Total paid', gbp(b.price)], ['Receipt', pay.reference]], button: { label: 'View booking', url: link('#/bookings/' + b.id) } }),
   balanceForPro: (b, pay) => ({ subject: `${b.names} paid their balance`, heading: 'Balance received', intro: `${esc(b.names)} has paid the remaining ${gbp(pay.amount)} for ${nice(b.date)}. The booking is fully paid.`,
     button: { label: 'View booking', url: link('#/studio/bookings/' + b.id) } }),
   message: (from, body, url) => ({ subject: `New message from ${from}`, heading: `${from} sent you a message`, intro: `“${esc(body.slice(0, 400))}${body.length > 400 ? '…' : ''}”`, button: { label: 'Reply', url } }),
   review: (b, rating) => ({ subject: `${b.names} left you a ${rating}-star review`, heading: 'You have a new review', intro: `${esc(b.names)} rated their ${b.occasion.toLowerCase()} ${'★'.repeat(rating)}.`, button: { label: 'See your profile', url: link('#/p/' + b.photographer_id) } }),
-  approved: () => ({ subject: 'You’re live on Jubilee!', heading: 'Your profile is approved', intro: 'Couples can now find and book you. Keep your calendar up to date so you only get bookings you can take.', button: { label: 'Open my studio', url: link('#/studio') } }),
+  approved: () => ({ subject: 'You’re live on Jubilee!', heading: 'Your profile is approved', intro: 'Clients can now find and book you. Keep your calendar up to date so you only get bookings you can take.', button: { label: 'Open my studio', url: link('#/studio') } }),
   reset: token => ({ subject: 'Reset your Jubilee password', heading: 'Reset your password', intro: 'Someone asked to reset the password for this account. If it was you, use the button below within the next hour.',
     button: { label: 'Choose a new password', url: link('#/reset?token=' + token) }, note: 'If you didn’t ask for this, you can ignore this email and your password stays the same.' })
 };

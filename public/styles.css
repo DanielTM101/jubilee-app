@@ -313,6 +313,12 @@ table.t th{font-size:13px;color:var(--mute);font-weight:800}
 .seg{display:inline-flex;background:var(--sunk);border-radius:14px;padding:4px;gap:4px;flex-wrap:wrap}
 .seg button{border:0;background:none;border-radius:10px;padding:8px 16px;font-weight:800;min-height:40px}
 .seg button[aria-pressed=true]{background:var(--card);box-shadow:0 2px 6px #0002}
+.seg label{position:relative;border-radius:10px;padding:8px 16px;font-weight:800;min-height:40px;display:inline-flex;align-items:center;cursor:pointer}
+.seg label input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--card);box-shadow:0 2px 6px #0002}
+.seg label:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+fieldset.party{border:0;padding:0;margin:0;min-width:0}
+fieldset.party legend{padding:0;margin-bottom:6px}
 
 .inbox{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:860px){.inbox{grid-template-columns:1fr}}

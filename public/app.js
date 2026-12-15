@@ -140,7 +140,7 @@ const globalActions = {
   openMenu() {
     if ($('.menu')) return $('.menu').remove();
     const u = st.user, m = document.createElement('div'); m.className = 'menu';
-    m.innerHTML = `<div class="hd"><b>${esc(u.name)}</b><div class="mute small">${esc(u.email)} · ${u.role}</div></div>
+    m.innerHTML = `<div class="hd"><b>${esc(u.name)}</b><div class="mute small">${esc(u.email)} · ${accountLabel(u)}</div></div>
       ${u.role === 'photographer' ? `<a href="#/p/${u.id}">View my public profile</a><a href="#/studio/profile">Edit profile</a><a href="#/studio/portfolio">Portfolio</a>` : ''}
       ${u.role === 'couple' ? '<a href="#/bookings">My bookings</a><a href="#/favourites">Favourites</a>' : ''}
       <a href="#/inbox">Email inbox</a>${u.role === 'admin' ? '<a href="#/admin?tab=payments">Payments</a>' : ''}<a href="#/settings">Settings and theme</a><button data-act="logout">Log out</button>`;
@@ -821,7 +821,7 @@ route('/admin', async (_p, q) => {
       ${tab === 'bookings' ? table(['#', 'Client', 'Photographer', 'Package', 'Date', 'Price', 'Status', ''], d.bookings.map(bRow).join('')) : ''}
       ${tab === 'payments' ? table(['Reference', 'Type', 'Booking', 'Card', 'Amount', 'Status', 'When'], d.payments.map(x => `<tr><td><b>${esc(x.reference)}</b></td><td>${KIND[x.kind]}</td><td><a class="link" href="#/bookings/${x.booking_id}">${esc(x.names)} → ${esc(x.photographer_name)}</a></td><td>${esc(x.card_brand)} •••• ${esc(x.card_last4)}</td><td style="font-weight:800">${x.kind === 'refund' ? '−' : ''}${gbp(x.amount)}</td><td>${x.kind === 'refund' ? '<span class="tag t-cancelled">Refund</span>' : x.status === 'refunded' ? '<span class="tag t-cancelled">Refunded</span>' : '<span class="tag t-confirmed">Paid</span>'}</td><td>${ago(x.created_at)}</td></tr>`).join('')) : ''}
       ${tab === 'emails' ? `<p class="banner">${d.smtp ? 'Emails are being sent for real through your SMTP settings.' : 'No email server is set up, so emails are saved here only (demo mode). Add SMTP settings to .env to send them for real.'}</p>` + table(['To', 'Subject', 'Status', 'When', ''], d.emails.map(x => `<tr><td>${esc(x.to_email)}</td><td><b>${esc(x.subject)}</b></td><td><span class="tag ${x.status === 'sent' ? 't-confirmed' : x.status === 'failed' ? 't-declined' : 't-pending'}">${esc(x.status)}</span>${x.error ? `<div class="tiny" style="color:var(--bad)">${esc(x.error)}</div>` : ''}</td><td>${ago(x.created_at)}</td><td><button class="link" data-act="viewEmail" data-id="${x.id}">View</button></td></tr>`).join('')) : ''}
-      ${tab === 'users' ? table(['Name', 'Email', 'Role', 'Joined'], d.users.map(u => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${esc(u.role)}</td><td>${new Date(u.created_at).toLocaleDateString('en-GB')}</td></tr>`).join('')) : ''}
+      ${tab === 'users' ? table(['Name', 'Email', 'Role', 'Joined'], d.users.map(u => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${esc(accountLabel(u).replace(' account', ''))}</td><td>${new Date(u.created_at).toLocaleDateString('en-GB')}</td></tr>`).join('')) : ''}
       </div>`,
     actions: { viewEmail: el => showEmail(el.dataset.id), async approve(el) { try { await api('/admin/photographers/' + el.dataset.id, { method: 'PATCH', body: { approved: el.dataset.v === '1' } }); toast(el.dataset.v === '1' ? 'Approved. They’re now live.' : 'Hidden from search.'); refresh(); } catch (e) { toast(e.message); } } },
     live: () => refresh()
@@ -881,6 +881,9 @@ route('/login', async (_p, q) => {
     }
   };
 });
+const PARTY = [['individual', 'Just me', 'e.g. Chiamaka Okafor'], ['couple', 'Us as a couple', 'e.g. Chiamaka & Kwame'], ['family', 'Our family', 'e.g. The Okafor family']];
+const accountLabel = u => u.role === 'couple' ? ({ individual: 'Individual', couple: 'Couple', family: 'Family' }[u.party] || 'Individual') + ' account' : u.role === 'photographer' ? 'Photographer account' : 'Admin account';
+const partyPicker = cur => `<fieldset class="f party"><legend>Who is the account for?</legend><div class="seg" role="radiogroup">${PARTY.map(([k, l]) => `<label><input type="radio" name="party" value="${k}" ${cur === k ? 'checked' : ''} data-change="party">${l}</label>`).join('')}</div></fieldset>`;
 route('/signup', async (_p, q) => {
   if (st.user) return { view: () => '', after: () => go('#/'), actions: {} };
   const next = q.get('next') || '', role = q.get('role') === 'photographer' ? 'photographer' : 'couple';
@@ -889,7 +892,8 @@ route('/signup', async (_p, q) => {
     view: () => `<div class="auth">${authArt}<div class="auth-form"><form data-act="signup" class="card pad" style="padding:28px">
       <h1>Create your account</h1>
       <div class="roles" role="radiogroup" aria-label="Account type"><label><input type="radio" name="role" value="couple" ${role === 'couple' ? 'checked' : ''} data-change="role">I’m booking<span>Individuals, couples and families</span></label><label><input type="radio" name="role" value="photographer" ${role === 'photographer' ? 'checked' : ''} data-change="role">I’m a photographer<span>Get bookings</span></label></div>
-      <label class="f">${role === 'photographer' ? 'Your name or business name' : 'Your name'}<input name="name" required maxlength="60" placeholder="${role === 'photographer' ? 'e.g. Amara Okafor Photography' : 'e.g. Chiamaka Okafor, or Chiamaka & Kwame'}" autocomplete="name"></label>
+      ${role === 'couple' ? partyPicker('individual') : ''}
+      <label class="f">${role === 'photographer' ? 'Your name or business name' : 'Name to show on your account'}<input name="name" required maxlength="60" placeholder="${role === 'photographer' ? 'e.g. Amara Okafor Photography' : PARTY[0][2]}" autocomplete="name"></label>
       ${role === 'photographer' ? `<label class="f">Area you’re based in<input name="area" list="areas2" required placeholder="e.g. Digbeth"><datalist id="areas2">${AREAS.map(a => `<option>${a}</option>`).join('')}</datalist></label>` : ''}
       <label class="f">Email<input type="email" name="email" autocomplete="email" required></label>
       <label class="f">Password<input type="password" name="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters"></label>
@@ -898,6 +902,7 @@ route('/signup', async (_p, q) => {
       <p class="small">Already have an account? <a href="#/login${next ? '?next=' + encodeURIComponent(next) : ''}">Log in</a></p></form></div></div>`,
     actions: {
       role: el => go('#/signup?role=' + el.value + (next ? '&next=' + encodeURIComponent(next) : '')),
+      party: el => { const p = PARTY.find(x => x[0] === el.value); el.form.elements.name.placeholder = p ? p[2] : ''; },
       async signup(f, fd) { try { const { user } = await api('/auth/register', { body: Object.fromEntries(fd) }); afterLogin(user, role === 'couple' ? next : '#/studio/packages'); } catch (e) { $('#aerr').textContent = e.message; } }
     }
   };
@@ -934,10 +939,11 @@ route('/settings', async () => {
         <div><p class="small" style="font-weight:700;margin-bottom:6px">Accent colour</p><div class="swatches" role="group" aria-label="Accent colour">${ACC.map(([k, c]) => `<button data-act="accent" data-v="${k}" style="background:${c}" aria-pressed="${(t.accent || 'violet') === k}" aria-label="${k}"></button>`).join('')}</div></div>
       </section>
       ${u ? `<form class="card pad stack" style="margin-top:16px" data-act="saveMe"><h2 style="font-size:20px">Account</h2>
+        ${u.role === 'couple' ? partyPicker(u.party || 'individual') : ''}
         <label class="f">Name<input name="name" value="${esc(u.name)}" required maxlength="60"></label>
         <label class="f">Phone (optional)<input name="phone" value="${esc(u.phone)}" maxlength="30" autocomplete="tel"></label>
         <label class="row" style="justify-content:space-between;font-weight:700"><span>Email me about bookings and messages<span class="mute tiny" style="display:block;font-weight:500">Receipts and password resets are always sent. <a href="#/inbox">Open inbox</a></span></span><span class="sw"><input type="checkbox" name="email_notifications" ${u.email_notifications ? 'checked' : ''}><span></span></span></label>
-        <p class="mute small">Email: ${esc(u.email)} · ${u.role} account</p><button class="btn dark" style="justify-self:start">Save</button></form>
+        <p class="mute small">Email: ${esc(u.email)} · ${accountLabel(u)}</p><button class="btn dark" style="justify-self:start">Save</button></form>
       <form class="card pad stack" style="margin-top:16px" data-act="pw"><h2 style="font-size:20px">Change password</h2>
         <label class="f">Current password<input type="password" name="current" required autocomplete="current-password"></label>
         <label class="f">New password<input type="password" name="next" required minlength="8" autocomplete="new-password"></label><p class="err" id="pwerr"></p>
@@ -945,6 +951,7 @@ route('/settings', async () => {
       <button class="btn danger" style="margin-top:16px" data-act="logout">Log out</button>`
         : `<p style="margin-top:16px"><a class="btn dark" href="#/login">Log in</a> <a class="btn" href="#/signup">Create account</a></p>`}</div>`; },
     actions: {
+      party: () => {},
       mode: el => { setTheme({ mode: el.dataset.v }); paint(); paintNav(); },
       accent: el => { setTheme({ accent: el.dataset.v }); paint(); },
       async saveMe(f, fd) { try { const { user } = await api('/me', { method: 'PATCH', body: { ...Object.fromEntries(fd), email_notifications: fd.has('email_notifications') } }); st.user = user; paintNav(); toast('Saved.'); } catch (e) { toast(e.message); } },

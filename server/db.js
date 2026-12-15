@@ -177,7 +177,7 @@ CREATE TABLE IF NOT EXISTS external_busy (
 `);
 
 // Columns added after the first version: add them to older databases too.
-for (const sql of ['ALTER TABLE users ADD COLUMN email_notifications INTEGER NOT NULL DEFAULT 1', "ALTER TABLE photos ADD COLUMN styles TEXT NOT NULL DEFAULT ''"]) {
+for (const sql of ['ALTER TABLE users ADD COLUMN email_notifications INTEGER NOT NULL DEFAULT 1', "ALTER TABLE photos ADD COLUMN styles TEXT NOT NULL DEFAULT ''", "ALTER TABLE users ADD COLUMN party TEXT NOT NULL DEFAULT ''"]) {
   try { db.exec(sql); } catch (e) { /* already there */ }
 }
 

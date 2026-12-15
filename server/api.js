@@ -49,18 +49,22 @@ api.get('/events', requireUser, (req, res) => {
 api.get('/meta', (req, res) => res.json({ occasions: OCCASIONS, styles: STYLES }));
 
 /* ---------------- accounts ---------------- */
-const publicUser = u => u && ({ id: u.id, name: u.name, email: u.email, role: u.role, phone: u.phone || '', email_notifications: u.email_notifications ?? 1 });
+// Who a booking account is for. Older accounts have no value saved, so make a fair guess from the name.
+const PARTIES = ['individual', 'couple', 'family'];
+const partyOf = u => u.role !== 'couple' ? '' : PARTIES.includes(u.party) ? u.party : /famil/i.test(u.name) ? 'family' : /&| and /i.test(u.name) ? 'couple' : 'individual';
+const publicUser = u => u && ({ id: u.id, name: u.name, email: u.email, role: u.role, party: partyOf(u), phone: u.phone || '', email_notifications: u.email_notifications ?? 1 });
 
 api.post('/auth/register', (req, res) => {
   const name = str(req.body.name, 60), email = str(req.body.email, 120).toLowerCase(), password = String(req.body.password || '');
   const role = req.body.role === 'photographer' ? 'photographer' : 'couple';
+  const party = role === 'couple' ? (PARTIES.includes(req.body.party) ? req.body.party : 'individual') : '';
   if (name.length < 2) return bad(res, 'Please enter your name.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad(res, 'Please enter a valid email address.');
   if (password.length < 8) return bad(res, 'Passwords need at least 8 characters.');
   if (one('SELECT id FROM users WHERE email = ?', email)) return bad(res, 'An account with that email already exists. Try logging in.', 409);
   const { hash, salt } = hashPassword(password);
   const id = tx(() => {
-    const id = Number(run('INSERT INTO users (email,pass_hash,salt,name,role,created_at) VALUES (?,?,?,?,?,?)', email, hash, salt, name, role, Date.now()).lastInsertRowid);
+    const id = Number(run('INSERT INTO users (email,pass_hash,salt,name,role,party,created_at) VALUES (?,?,?,?,?,?,?)', email, hash, salt, name, role, party, Date.now()).lastInsertRowid);
     if (role === 'photographer') {
       const area = str(req.body.area, 60) || 'Birmingham';
       run(`INSERT INTO photographers (user_id,area,bio,hue,map_x,map_y) VALUES (?,?,?,?,?,?)`, id, area, '', crypto.randomInt(0, 360), crypto.randomInt(40, 280), crypto.randomInt(20, 130));
@@ -122,6 +126,7 @@ api.patch('/me', requireUser, (req, res) => {
   const name = str(req.body.name, 60), phone = str(req.body.phone, 30);
   if (name.length < 2) return bad(res, 'Please enter your name.');
   run('UPDATE users SET name = ?, phone = ?, email_notifications = ? WHERE id = ?', name, phone, req.body.email_notifications === false ? 0 : 1, req.user.id);
+  if (req.user.role === 'couple' && PARTIES.includes(req.body.party)) run('UPDATE users SET party = ? WHERE id = ?', req.body.party, req.user.id);
   res.json({ user: publicUser(one('SELECT * FROM users WHERE id = ?', req.user.id)) });
 });
 api.post('/me/password', requireUser, (req, res) => {
@@ -519,7 +524,7 @@ admin.get('/', (req, res) => {
       collected: one(`SELECT COALESCE(SUM(CASE WHEN kind = 'refund' THEN -amount ELSE amount END),0) n FROM payments`).n
     },
     photographers: photographerRows('1 = 1').map(p => ({ ...p, email: one('SELECT email FROM users WHERE id = ?', p.id).email })),
-    users: all('SELECT id, name, email, role, created_at FROM users ORDER BY created_at DESC, id DESC'),
+    users: all('SELECT id, name, email, role, party, created_at FROM users ORDER BY created_at DESC, id DESC').map(u => ({ ...u, party: partyOf(u) })),
     bookings: all(bookingSelect + ' ORDER BY b.created_at DESC LIMIT 200', req.user.id),
     payments: all(`SELECT p.*, u.name AS payer, b.names, pu.name AS photographer_name FROM payments p JOIN users u ON u.id = p.user_id
       JOIN bookings b ON b.id = p.booking_id JOIN users pu ON pu.id = b.photographer_id ORDER BY p.id DESC LIMIT 200`),

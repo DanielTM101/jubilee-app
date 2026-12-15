@@ -4,6 +4,8 @@
 //  - Import: photographers can connect their existing calendar (iCal URL or an .ics file) and
 //    any day with an event there is treated as busy, so couples can't book it.
 const crypto = require('crypto');
+const dns = require('dns').promises;
+const net = require('net');
 const { one, all, run, tx } = require('./db');
 
 const pad = n => String(n).padStart(2, '0');
@@ -84,11 +86,37 @@ function saveBusy(pid, days, source, url) {
       pid, source, url, Date.now(), days.length);
   });
 }
+// Only fetch calendars from the public internet, never from this server's own network.
+const PRIVATE = new net.BlockList();
+[['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
+  ['192.168.0.0', 16], ['224.0.0.0', 4], ['240.0.0.0', 4]].forEach(([a, p]) => PRIVATE.addSubnet(a, p, 'ipv4'));
+[['::', 128], ['::1', 128], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]].forEach(([a, p]) => PRIVATE.addSubnet(a, p, 'ipv6'));
+const isPrivate = ({ address, family }) => {
+  const m = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address); // IPv4-mapped IPv6
+  return m ? PRIVATE.check(m[1], 'ipv4') : PRIVATE.check(address, family === 6 ? 'ipv6' : 'ipv4');
+};
+async function assertPublic(u) {
+  const { protocol, hostname } = new URL(u);
+  if (!/^https?:$/.test(protocol)) throw new Error('Calendar addresses must start with https:// or webcal://');
+  const addrs = await dns.lookup(hostname.replace(/^\[|\]$/g, ''), { all: true }).catch(() => { throw new Error('Couldn\u2019t find that calendar server. Check the address.'); });
+  if (!addrs.length || addrs.some(isPrivate)) throw new Error('That calendar address isn\u2019t reachable from Jubilee. Use the public iCal link.');
+}
+// fetch(), but every redirect hop is checked too, so a public link can't bounce to a private address.
+async function safeFetch(u, opts, hops = 5) {
+  for (let i = 0; i <= hops; i++) {
+    await assertPublic(u);
+    const res = await fetch(u, { ...opts, redirect: 'manual' });
+    if (res.status < 300 || res.status > 399 || !res.headers.get('location')) return res;
+    u = new URL(res.headers.get('location'), u).href;
+  }
+  throw new Error('The calendar address redirected too many times.');
+}
+
 async function syncUrl(pid, url) {
   let u = String(url || '').trim().replace(/^webcal:\/\//i, 'https://');
   if (!/^https?:\/\/[^\s]+$/i.test(u)) throw new Error('Paste the calendar\u2019s iCal address. It starts with https:// or webcal:// and usually ends in .ics');
   try {
-    const res = await fetch(u, { signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 'Jubilee calendar sync' } });
+    const res = await safeFetch(u, { signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 'Jubilee calendar sync' } });
     if (!res.ok) throw new Error(`The calendar server answered ${res.status}. Check the address is the secret/public iCal link.`);
     const text = await res.text();
     if (!text.includes('BEGIN:VCALENDAR')) throw new Error('That address didn\u2019t return a calendar. Use the iCal (.ics) link, not the normal web link.');

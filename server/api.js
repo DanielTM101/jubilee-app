@@ -76,13 +76,25 @@ api.post('/auth/register', (req, res) => {
   res.status(201).json({ user: publicUser(one('SELECT * FROM users WHERE id = ?', id)) });
 });
 
+// Simple in-memory rate limits (per server process) to slow down password guessing and email spam.
+const WINDOW = 15 * 60 * 1000, hits = new Map(); // key -> { n, until }
+const tooMany = (key, max) => { const h = hits.get(key); return !!h && h.until > Date.now() && h.n >= max; };
+const hit = key => { const h = hits.get(key); if (h && h.until > Date.now()) h.n++; else hits.set(key, { n: 1, until: Date.now() + WINDOW }); };
+setInterval(() => { const now = Date.now(); for (const [k, h] of hits) if (h.until <= now) hits.delete(k); }, WINDOW).unref();
+const SLOW_DOWN = 'Too many attempts. Please wait 15 minutes and try again.';
+
 api.post('/auth/login', (req, res) => {
-  const user = one('SELECT * FROM users WHERE email = ?', str(req.body.email, 120).toLowerCase());
-  if (!user || !checkPassword(String(req.body.password || ''), user)) return bad(res, 'That email and password don’t match.', 401);
+  const email = str(req.body.email, 120).toLowerCase(), ipKey = 'login-ip:' + req.ip, emailKey = 'login-email:' + email;
+  if (tooMany(ipKey, 30) || tooMany(emailKey, 8)) return bad(res, SLOW_DOWN, 429);
+  const user = one('SELECT * FROM users WHERE email = ?', email);
+  if (!user || !checkPassword(String(req.body.password || ''), user)) { hit(ipKey); hit(emailKey); return bad(res, 'That email and password don’t match.', 401); }
+  hits.delete(emailKey);
   createSession(res, user.id);
   res.json({ user: publicUser(user) });
 });
 api.post('/auth/forgot', (req, res) => {
+  if (tooMany('forgot:' + req.ip, 10)) return bad(res, SLOW_DOWN, 429);
+  hit('forgot:' + req.ip);
   const u = one('SELECT id FROM users WHERE email = ?', str(req.body.email, 120).toLowerCase());
   const out = { ok: true };
   if (u) {
@@ -220,7 +232,12 @@ api.post('/bookings', requireRole('couple'), (req, res) => {
       names, str(req.body.venue, 120), str(req.body.note, 600), Date.now(), Date.now()).lastInsertRowid);
     pay = charge({ bookingId: id, userId: req.user.id, kind: 'deposit', amount: Math.round(pk.price * .2), card });
     db.exec('COMMIT');
-  } catch (e) { try { db.exec('ROLLBACK'); } catch (_) { } return bad(res, 'Sorry, that date was just taken. Please pick another. You have not been charged.', 409); }
+  } catch (e) {
+    try { db.exec('ROLLBACK'); } catch (_) { }
+    if (/UNIQUE constraint failed/i.test(e.message)) return bad(res, 'Sorry, that date was just taken. Please pick another. You have not been charged.', 409);
+    console.error('Booking failed:', e);
+    return bad(res, 'Something went wrong making your booking. You have not been charged. Please try again.', 500);
+  }
   const full = one(bookingSelect + ' WHERE b.id = ?', req.user.id, id);
   sendEmail(req.user.id, 'receipt', T.bookingRequested(full, null, pay), { essential: true });
   sendEmail(pid, 'booking', T.bookingNew(full));
@@ -257,8 +274,10 @@ api.patch('/bookings/:id', requireUser, (req, res) => {
   };
   const r = rules[action];
   if (!r || !r.ok) return bad(res, 'That change isn’t possible for this booking.');
-  run('UPDATE bookings SET status = ?, updated_at = ? WHERE id = ?', r.to, Date.now(), b.id);
-  const refund = ['declined', 'cancelled'].includes(r.to) ? refundBooking(b.id) : null;
+  const refund = tx(() => {
+    run('UPDATE bookings SET status = ?, updated_at = ? WHERE id = ?', r.to, Date.now(), b.id);
+    return ['declined', 'cancelled'].includes(r.to) ? refundBooking(b.id) : null;
+  });
   const full = one(bookingSelect + ' WHERE b.id = ?', u.id, b.id);
   if (r.to === 'confirmed') sendEmail(b.couple_id, 'booking', T.confirmed(full));
   if (r.to === 'declined') sendEmail(b.couple_id, 'refund', T.declined(full, refund), { essential: !!refund });

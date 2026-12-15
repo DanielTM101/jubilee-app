@@ -116,7 +116,7 @@ function paintNav() {
   $('#links').innerHTML = L.map(([h, t]) => `<a href="${h}" ${active(h) ? 'aria-current="page"' : ''}>${t}</a>`).join('');
   $('#navRight').innerHTML = `<button class="icon-btn" data-act="toggleTheme" aria-label="Switch to ${isDark() ? 'light' : 'dark'} mode">${isDark() ? I.sun : I.moon}</button>` + (u
     ? `<button class="icon-btn" data-act="openNotifs" aria-label="Notifications${st.unread ? ', ' + st.unread + ' unread' : ''}">${I.bell}${st.unread ? `<b>${st.unread > 9 ? '9+' : st.unread}</b>` : ''}</button>
-       <button class="avatar-btn" data-act="openMenu" aria-label="Account menu">${av(u.name, u.role === 'photographer' ? 38 : 200, 34)}<span class="hide-m">${esc(first(u.name))}</span></button>`
+       <button class="avatar-btn" data-act="openMenu" aria-label="Account menu">${av(u.name, u.role === 'photographer' ? 262 : 200, 34)}<span class="hide-m">${esc(first(u.name))}</span></button>`
     : `<a class="nbtn hide-m" href="#/login">Log in</a><a class="nbtn fill" href="#/signup">Sign up</a>`);
   const T = !u ? [['#/', 'Home', I.home], ['#/search', 'Explore', I.search], ['#/login', 'Log in', I.user]]
     : u.role === 'couple' ? [['#/search', 'Explore', I.search], ['#/favourites', 'Saved', I.heartO], ['#/bookings', 'Bookings', I.cal], ['#/settings', 'Account', I.user]]

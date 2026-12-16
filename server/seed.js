@@ -5,6 +5,8 @@ const { hashPassword } = require('./auth');
 const DAY = 864e5;
 const iso = d => d.toISOString().slice(0, 10);
 const inDays = n => { const d = new Date(); d.setUTCHours(12, 0, 0, 0); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+// Sample shoots fall on the first Saturday on or after n days from now, like real weddings and services.
+const onSaturday = n => { const d = new Date(); d.setUTCHours(12, 0, 0, 0); d.setUTCDate(d.getUTCDate() + n); d.setUTCDate(d.getUTCDate() + (6 - d.getUTCDay() + 7) % 7); return iso(d); };
 
 const PHOTOGRAPHERS = [
   { name: 'Amara Okafor', styles: ['romantic', 'documentary', 'bright-airy'], email: 'amara@jubilee.test', area: 'Jewellery Quarter', hue: 262, xy: [150, 62], years: 9, reply: '1 hr', base: 450,
@@ -79,7 +81,7 @@ function seed() {
     const book = (c, p, tier, days, occ, venue, status, agoHrs, note = '') => {
       const t = TIERS[tier], price = Math.round(p.base * t.mult / 25) * 25, created = now - agoHrs * 36e5;
       const id = Number(run(`INSERT INTO bookings (couple_id,photographer_id,package_id,package_name,hours,price,deposit,date,occasion,names,venue,note,status,created_at,updated_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, c.id, p.id, p.pk[tier], t.name, t.hours, price, Math.round(price * .2), inDays(days), occ, c.name, venue, note, status, created, created).lastInsertRowid);
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, c.id, p.id, p.pk[tier], t.name, t.hours, price, Math.round(price * .2), onSaturday(days), occ, c.name, venue, note, status, created, created).lastInsertRowid);
       // Sample payments: every booking paid its deposit; completed ones paid in full.
       const pay = (kind, amount, at) => run(`INSERT INTO payments (booking_id,user_id,kind,amount,status,card_brand,card_last4,reference,created_at) VALUES (?,?,?,?,'succeeded','Visa','4242',?,?)`,
         id, c.id, kind, amount, 'JUB-SEED' + id + kind[0].toUpperCase(), at);

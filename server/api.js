@@ -372,7 +372,7 @@ studio.get('/', (req, res) => {
   const id = req.user.id, p = photographerRows('u.id = ?', id)[0];
   const bookings = all("SELECT status, price, date FROM bookings WHERE photographer_id = ?", id);
   const collected = one(`SELECT COALESCE(SUM(p.amount),0) n FROM payments p JOIN bookings b ON b.id = p.booking_id
-    WHERE b.photographer_id = ? AND p.kind IN ('deposit','balance') AND p.status = 'succeeded'`, id).n;
+    WHERE b.photographer_id = ? AND b.status IN ('confirmed','completed') AND p.kind IN ('deposit','balance') AND p.status = 'succeeded'`, id).n;
   const live = bookings.filter(b => ['pending', 'confirmed', 'completed'].includes(b.status));
   res.json({
     profile: { ...p, photos: photosOf(id) },

@@ -275,7 +275,7 @@ api.patch('/bookings/:id', requireUser, (req, res) => {
     confirm: { ok: (isPro || admin) && b.status === 'pending', to: 'confirmed' },
     decline: { ok: (isPro || admin) && b.status === 'pending', to: 'declined' },
     complete: { ok: (isPro || admin) && b.status === 'confirmed' && b.date <= today(), to: 'completed' },
-    cancel: { ok: (isCouple || admin) && ['pending', 'confirmed'].includes(b.status), to: 'cancelled' }
+    cancel: { ok: (isCouple || isPro || admin) && ['pending', 'confirmed'].includes(b.status), to: 'cancelled' }
   };
   const r = rules[action];
   if (!r || !r.ok) return bad(res, 'That change isn’t possible for this booking.');
@@ -287,11 +287,18 @@ api.patch('/bookings/:id', requireUser, (req, res) => {
   if (r.to === 'confirmed') sendEmail(b.couple_id, 'booking', T.confirmed(full));
   if (r.to === 'declined') sendEmail(b.couple_id, 'refund', T.declined(full, refund), { essential: !!refund });
   if (r.to === 'completed') sendEmail(b.couple_id, 'booking', T.completed(full));
-  if (r.to === 'cancelled') { sendEmail(b.couple_id, 'refund', T.cancelledByCouple(full, refund), { essential: !!refund }); sendEmail(b.photographer_id, 'booking', T.cancelledForPro(full)); }
+  // Who cancelled decides the wording: the client, the photographer or the Jubilee team.
+  const by = isCouple ? 'client' : isPro ? 'photographer' : 'jubilee';
+  if (r.to === 'cancelled') { sendEmail(b.couple_id, 'refund', T.cancelledForClient(full, refund, by), { essential: !!refund }); if (!isPro) sendEmail(b.photographer_id, 'booking', T.cancelledForPro(full, by)); }
   const pName = one('SELECT name FROM users WHERE id = ?', b.photographer_id).name;
   const text = { confirmed: `${pName} confirmed your ${b.occasion.toLowerCase()} on ${nice(b.date)}!`, declined: `${pName} can’t make ${nice(b.date)}. Your deposit has been refunded.`,
-    completed: `Your ${b.occasion.toLowerCase()} photos are on their way. How did ${pName} do? Leave a review.`, cancelled: `${b.names} cancelled their booking for ${nice(b.date)}.` }[r.to];
-  if (r.to === 'cancelled') notify(b.photographer_id, text, `#/studio/bookings/${b.id}`); else notify(b.couple_id, text, `#/bookings/${b.id}`);
+    completed: `Your ${b.occasion.toLowerCase()} photos are on their way. How did ${pName} do? Leave a review.`, cancelled: '' }[r.to];
+  if (r.to !== 'cancelled') notify(b.couple_id, text, `#/bookings/${b.id}`);
+  else {
+    const money = refund ? ` ${gbp(refund.amount)} has been refunded.` : '';
+    if (!isCouple) notify(b.couple_id, (by === 'photographer' ? `${pName} had to cancel` : 'Jubilee cancelled') + ` your booking for ${nice(b.date)}.${money}`, `#/bookings/${b.id}`);
+    if (!isPro) notify(b.photographer_id, (by === 'client' ? `${b.names} cancelled` : 'Jubilee cancelled') + ` the booking for ${nice(b.date)}.`, `#/studio/bookings/${b.id}`);
+  }
   [b.couple_id, b.photographer_id].forEach(id => push(id, 'booking', { id: b.id, kind: r.to }));
   pushAdmins('changed', {});
   res.json({ booking: one(bookingSelect + ' WHERE b.id = ?', u.id, b.id) });

@@ -143,7 +143,7 @@ const globalActions = {
     m.innerHTML = `<div class="hd"><b>${esc(u.name)}</b><div class="mute small">${esc(u.email)} · ${accountLabel(u)}</div></div>
       ${u.role === 'photographer' ? `<a href="#/p/${u.id}">View my public profile</a><a href="#/studio/profile">Edit profile</a><a href="#/studio/portfolio">Portfolio</a>` : ''}
       ${u.role === 'couple' ? '<a href="#/bookings">My bookings</a><a href="#/favourites">Favourites</a>' : ''}
-      <a href="#/inbox">Email inbox</a>${u.role === 'admin' ? '<a href="#/admin?tab=payments">Payments</a>' : ''}<a href="#/settings">Settings and theme</a><button data-act="logout">Log out</button>`;
+      <a href="#/inbox">Email inbox</a>${u.role === 'admin' ? '<a href="#/admin?tab=payments">Payments</a>' : ''}<a href="#/settings">Settings</a><button data-act="logout">Log out</button>`;
     document.body.append(m);
   },
   async logout() { await api('/auth/logout', { body: {} }).catch(() => { }); st.user = null; st.es && st.es.close(); st.es = null; $('.menu') && $('.menu').remove(); go('#/'); paintNav(); toast('You’re logged out.'); }

@@ -1,5 +1,19 @@
 // Sample data so the app is full on first run. Every demo account uses the password "jubilee123".
-const { one, run, tx } = require('./db');
+const fs = require('fs');
+const path = require('path');
+const { one, run, tx, DATA_DIR } = require('./db');
+
+// Sample portfolio photos (free Unsplash licence, see public/sample/CREDITS.md), named <first name>-<n>.jpg.
+const SAMPLES = path.join(__dirname, '..', 'public', 'sample');
+const UPLOADS = path.join(DATA_DIR, 'uploads');
+function addSamplePhotos(id, firstName, styles, now) {
+  fs.mkdirSync(UPLOADS, { recursive: true });
+  for (let n = 1; n <= 5; n++) {
+    const src = path.join(SAMPLES, `${firstName}-${n}.jpg`); if (!fs.existsSync(src)) continue;
+    const file = `${id}-sample-${n}.jpg`; fs.copyFileSync(src, path.join(UPLOADS, file));
+    run('INSERT INTO photos (photographer_id,file,styles,created_at) VALUES (?,?,?,?)', id, file, styles.slice(0, 2).join(','), now + n);
+  }
+}
 const { hashPassword } = require('./auth');
 
 const DAY = 864e5;
@@ -59,6 +73,7 @@ function seed() {
         id, p.area, p.bio, p.years, p.reply, p.hue, p.xy[0], p.xy[1]);
       p.occ.forEach(o => run('INSERT INTO photographer_occasions VALUES (?,?)', id, o));
       p.styles.forEach((st, k) => run('INSERT INTO photographer_styles (photographer_id, style, signature) VALUES (?,?,?)', id, st, k === 0 ? 1 : 0));
+      addSamplePhotos(id, p.name.split(' ')[0].toLowerCase(), p.styles, now);
       const pk = TIERS.map((t, k) => Number(run(`INSERT INTO packages (photographer_id,name,price,hours,photos,engagement_shoot,second_shooter,album,delivery_days,sort)
         VALUES (?,?,?,?,?,?,?,?,?,?)`, id, t.name, Math.round(p.base * t.mult / 25) * 25, t.hours, t.photos, t.e, t.s, t.a, t.days, k).lastInsertRowid));
       // a few blocked days each
@@ -74,6 +89,7 @@ function seed() {
       nid, 'Erdington', 'New to Jubilee. Weddings and portraits across north Birmingham.', 2, '2 hrs', 20, 230, 40);
     run('INSERT INTO photographer_occasions VALUES (?,?)', nid, 'Wedding');
     run('INSERT INTO photographer_styles (photographer_id, style, signature) VALUES (?,?,1)', nid, 'traditional');
+    addSamplePhotos(nid, 'daniel', ['traditional'], now);
     TIERS.forEach((t, k) => run(`INSERT INTO packages (photographer_id,name,price,hours,photos,engagement_shoot,second_shooter,album,delivery_days,sort) VALUES (?,?,?,?,?,?,?,?,?,?)`,
       nid, t.name, Math.round(220 * t.mult / 25) * 25, t.hours, t.photos, t.e, t.s, t.a, t.days, k));
 

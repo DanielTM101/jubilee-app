@@ -249,7 +249,12 @@ const STYLE_ART = {
   editorial: [10, 2, 'grayscale(.55) contrast(1.45) brightness(1.05)'], traditional: [32, 2, 'sepia(.35) saturate(.9)'],
   documentary: [30, 0, 'grayscale(1) contrast(1.2)'], romantic: [345, 0, 'saturate(.85) brightness(1.1) contrast(.9)'], vibrant: [300, 3, 'saturate(1.9) contrast(1.05)']
 };
-function styleArt(k, w = 320, h = 220) { const [hue, sc, f] = STYLE_ART[k] || [40, 0, 'none']; return scene(hue, sc, w, h).replace('<svg ', `<svg style="filter:${f}" `); }
+// A sample photo that shows each style; falls back to the illustration if a style has none.
+const STYLE_PHOTO = { 'bright-airy': 'style-bright', cinematic: 'james-2', editorial: 'james-1', traditional: 'grace-1', documentary: 'kofi-4', romantic: 'amara-1', vibrant: 'priya-1' };
+function styleArt(k, w = 320, h = 220) {
+  if (STYLE_PHOTO[k]) return `<img src="/sample/${STYLE_PHOTO[k]}.jpg" alt="" loading="lazy">`;
+  const [hue, sc, f] = STYLE_ART[k] || [40, 0, 'none']; return scene(hue, sc, w, h).replace('<svg ', `<svg style="filter:${f}" `);
+}
 const styleChips = (keys, matched = []) => keys.map((k, i) => `<span class="stag ${matched.includes(k) ? 'hit' : ''}">${i === 0 ? '★ ' : ''}${esc(styleName(k))}</span>`).join('');
 // Reads the light, colour and contrast of an image and guesses which styles it looks like.
 function analyzeImage(file) {
@@ -359,7 +364,7 @@ route('/', async () => {
           <button class="btn acc big">Find photographers</button>
         </form></div>
       <div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="orbit two"></div><div class="sun"></div>
-        <div class="shot s1">${scene(262, 0, 200, 250)}</div><div class="shot s2">${scene(330, 2, 200, 250)}</div>
+        <div class="shot s1"><img src="/sample/amara-1.jpg" alt=""></div><div class="shot s2"><img src="/sample/priya-1.jpg" alt=""></div>
         <div class="ping"><i></i>New booking · Chiamaka & Kwame</div></div>
     </div></section>
     <section class="band"><div class="wrap">

@@ -63,4 +63,16 @@ function paidSoFar(bookingId) {
   return all("SELECT amount FROM payments WHERE booking_id = ? AND kind IN ('deposit','balance') AND status = 'succeeded'", bookingId).reduce((s, p) => s + p.amount, 0);
 }
 
-module.exports = { checkCard, charge, refundBooking, paymentsFor, paidSoFar, FEE_RATE: 0.1 };
+// Jubilee keeps 10% of what the client pays on each accepted booking; the photographer gets the rest.
+// Worked out booking by booking, so admin and photographer totals always add up to what was paid.
+const FEE_RATE = 0.1;
+const feeOn = paid => Math.round(paid * FEE_RATE);
+// Totals for one photographer, or the whole platform if no id is given. Pending deposits aren't earned yet.
+function earnings(photographerId = null) {
+  return all(`SELECT SUM(p.amount) paid FROM payments p JOIN bookings b ON b.id = p.booking_id
+    WHERE b.status IN ('confirmed','completed') AND p.kind IN ('deposit','balance') AND p.status = 'succeeded'
+    AND (? IS NULL OR b.photographer_id = ?) GROUP BY b.id`, photographerId, photographerId)
+    .reduce((t, { paid }) => ({ jubilee: t.jubilee + feeOn(paid), photographer: t.photographer + paid - feeOn(paid) }), { jubilee: 0, photographer: 0 });
+}
+
+module.exports = { checkCard, charge, refundBooking, paymentsFor, paidSoFar, earnings };

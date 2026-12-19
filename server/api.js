@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { db, one, all, run, tx, DATA_DIR } = require('./db');
 const { hashPassword, checkPassword, createSession, endSession, requireUser, requireRole } = require('./auth');
-const { checkCard, charge, refundBooking, paymentsFor, paidSoFar, FEE_RATE } = require('./payments');
+const { checkCard, charge, refundBooking, paymentsFor, paidSoFar, earnings } = require('./payments');
 const { T, sendEmail, smtpOn, link } = require('./mailer');
 
 const api = express.Router();
@@ -316,7 +316,7 @@ api.post('/bookings/:id/pay', requireRole('couple'), (req, res) => {
   sendEmail(b.couple_id, 'receipt', T.balancePaid(b, pay), { essential: true });
   sendEmail(b.photographer_id, 'payment', T.balanceForPro(b, pay));
   notify(b.photographer_id, `${b.names} paid their ${gbp(due)} balance`, `#/studio/bookings/${b.id}`);
-  [b.couple_id, b.photographer_id].forEach(id => push(id, 'booking', { id: b.id, kind: 'paid' }));
+  [b.couple_id, b.photographer_id].forEach(id => push(id, 'booking', { id: b.id, kind: 'paid' })); pushAdmins('changed', {});
   res.status(201).json({ payment: pay });
 });
 
@@ -378,8 +378,6 @@ api.use('/studio', studio);
 studio.get('/', (req, res) => {
   const id = req.user.id, p = photographerRows('u.id = ?', id)[0];
   const bookings = all("SELECT status, price, date FROM bookings WHERE photographer_id = ?", id);
-  const collected = one(`SELECT COALESCE(SUM(p.amount),0) n FROM payments p JOIN bookings b ON b.id = p.booking_id
-    WHERE b.photographer_id = ? AND b.status IN ('confirmed','completed') AND p.kind IN ('deposit','balance') AND p.status = 'succeeded'`, id).n;
   const live = bookings.filter(b => ['pending', 'confirmed', 'completed'].includes(b.status));
   res.json({
     profile: { ...p, photos: photosOf(id) },
@@ -387,7 +385,7 @@ studio.get('/', (req, res) => {
       pending: bookings.filter(b => b.status === 'pending').length,
       confirmed: bookings.filter(b => b.status === 'confirmed').length,
       value: live.reduce((s, b) => s + b.price, 0),
-      earned: Math.round(collected * (1 - FEE_RATE)),
+      earned: earnings(id).photographer,
       next: (bookings.filter(b => b.status === 'confirmed' && b.date >= today()).sort((a, b) => a.date < b.date ? -1 : 1)[0] || {}).date || null
     }
   });
@@ -527,7 +525,7 @@ admin.get('/', (req, res) => {
       awaiting: one("SELECT COUNT(*) n FROM photographers WHERE approved = 0").n,
       bookings: live.length,
       gmv: live.reduce((s, x) => s + x.price, 0),
-      commission: Math.round(live.reduce((s, x) => s + x.price, 0) * FEE_RATE),
+      commission: earnings().jubilee,
       collected: one(`SELECT COALESCE(SUM(CASE WHEN kind = 'refund' THEN -amount ELSE amount END),0) n FROM payments`).n
     },
     photographers: photographerRows('1 = 1').map(p => ({ ...p, email: one('SELECT email FROM users WHERE id = ?', p.id).email })),

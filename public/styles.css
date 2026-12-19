@@ -290,7 +290,8 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
 table.t th,table.t td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 table.t th{font-size:13px;color:var(--mute);font-weight:800}
-@media(max-width:700px){table.t.stk thead{display:none}table.t.stk tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}table.t.stk td{border:0;padding:3px 12px}}
+.ml{display:none}
+@media(max-width:700px){.ml{display:inline;color:var(--mute);font-weight:400}table.t.stk thead{display:none}table.t.stk tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}table.t.stk td{border:0;padding:3px 12px}}
 
 /* ===== Auth & settings ===== */
 .auth{min-height:calc(100vh - 66px);display:grid;grid-template-columns:1fr 1fr}

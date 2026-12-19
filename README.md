@@ -71,6 +71,7 @@ Use any future expiry date (e.g. `12/29`) and any 3-digit code. The checkout als
 
 - Couples pay a **20% deposit** to book, then the **balance** once the photographer confirms.
 - If the photographer declines or the couple cancels, **everything paid is refunded automatically**.
+- Jubilee keeps **10% of what the client pays** on each accepted booking and the photographer gets the other 90%. Admins see the split for every booking.
 - Every payment has a receipt with a reference number. Photographers see what they've earned after Jubilee's 10% fee; admins see every payment.
 - All payment logic is in `server/payments.js`. To take real money later, replace `charge()` and `refundBooking()` with Stripe calls.
 
@@ -120,7 +121,7 @@ Jubilee emails people at every step: welcome, booking request and receipt, new b
 - Public profile editor (area, bio, experience, reply time, occasions)
 
 **Admin**
-- Platform stats including total booked value and Jubilee revenue at 10% commission
+- Platform stats including total booked value and Jubilee's 10% from confirmed bookings, with the split shown on each booking
 - Approve or hide photographers; see all bookings and users
 
 **Everyone**
